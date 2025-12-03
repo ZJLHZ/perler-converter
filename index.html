@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼豆图片转换器 - 在线生成拼豆图纸</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-th-large"></i> 拼豆图片转换器</h1>
+            <p class="subtitle">上传图片，一键生成拼豆图纸和材料清单</p>
+        </header>
+
+        <main class="main-content">
+            <!-- 左侧：控制面板 -->
+            <section class="control-panel">
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <h3>上传图片</h3>
+                    <p>拖放图片到这里，或点击选择文件</p>
+                    <input type="file" id="imageInput" accept="image/*" hidden>
+                    <button class="btn btn-primary" id="selectImageBtn">
+                        <i class="fas fa-folder-open"></i> 选择图片
+                    </button>
+                    <p class="file-info">支持 JPG, PNG, GIF 格式，最大 5MB</p>
+                </div>
+
+                <!-- 参数设置 -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-sliders-h"></i> 转换设置</h3>
+                    
+                    <div class="setting-group">
+                        <label for="boardSize">拼豆板尺寸</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="boardSize" value="29" checked>
+                                <span>29×29 (小号)</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="boardSize" value="48">
+                                <span>48×48 (中号)</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="boardSize" value="72">
+                                <span>72×72 (大号)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label for="colorCount">颜色数量</label>
+                        <select id="colorCount" class="form-select">
+                            <option value="8">8色 (基础)</option>
+                            <option value="16" selected>16色 (推荐)</option>
+                            <option value="32">32色 (丰富)</option>
+                            <option value="64">64色 (精细)</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label for="dithering">颜色抖动</label>
+                        <input type="range" id="dithering" min="0" max="100" value="30" class="slider">
+                        <div class="slider-labels">
+                            <span>无</span>
+                            <span>中</span>
+                            <span>强</span>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label for="brightness">亮度调节</label>
+                        <input type="range" id="brightness" min="-50" max="50" value="0" class="slider">
+                        <div class="slider-labels">
+                            <span>-50</span>
+                            <span>0</span>
+                            <span>+50</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-process" id="processBtn" disabled>
+                        <i class="fas fa-magic"></i> 生成拼豆图纸
+                    </button>
+                </div>
+
+                <!-- 颜色面板 -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-palette"></i> 颜色面板</h3>
+                    <div id="colorPalette" class="color-palette">
+                        <!-- 颜色将通过JS动态生成 -->
+                    </div>
+                    <button class="btn btn-secondary" id="customizeColorsBtn">
+                        <i class="fas fa-edit"></i> 自定义颜色
+                    </button>
+                </div>
+            </section>
+
+            <!-- 右侧：预览区域 -->
+            <section class="preview-panel">
+                <div class="preview-container">
+                    <div class="preview-header">
+                        <h3><i class="fas fa-eye"></i> 预览效果</h3>
+                        <div class="preview-controls">
+                            <button class="btn-icon" id="zoomInBtn" title="放大">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                            <button class="btn-icon" id="zoomOutBtn" title="缩小">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <button class="btn-icon" id="resetZoomBtn" title="重置">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-area">
+                        <div class="image-box">
+                            <h4>原图</h4>
+                            <div class="image-placeholder" id="originalImagePlaceholder">
+                                <i class="fas fa-image"></i>
+                                <p>等待上传图片</p>
+                            </div>
+                            <canvas id="originalCanvas" class="image-canvas" hidden></canvas>
+                        </div>
+                        
+                        <div class="image-box">
+                            <h4>拼豆效果</h4>
+                            <div class="image-placeholder" id="resultImagePlaceholder">
+                                <i class="fas fa-th-large"></i>
+                                <p>生成后将显示在这里</p>
+                            </div>
+                            <canvas id="resultCanvas" class="image-canvas" hidden></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 网格切换 -->
+                    <div class="grid-controls">
+                        <label class="switch">
+                            <input type="checkbox" id="gridToggle" checked>
+                            <span class="slider-switch"></span>
+                        </label>
+                        <span>显示网格</span>
+                    </div>
+                </div>
+
+                <!-- 材料清单 -->
+                <div class="materials-card">
+                    <h3><i class="fas fa-clipboard-list"></i> 材料清单</h3>
+                    <div class="materials-placeholder" id="materialsPlaceholder">
+                        <p>生成图纸后，这里会显示所需豆子的颜色和数量</p>
+                    </div>
+                    <table class="materials-table" id="materialsTable" hidden>
+                        <thead>
+                            <tr>
+                                <th>颜色</th>
+                                <th>名称</th>
+                                <th>数量</th>
+                                <th>色号</th>
+                            </tr>
+                        </thead>
+                        <tbody id="materialsBody">
+                            <!-- 动态生成 -->
+                        </tbody>
+                        <tfoot>
+                            <tr id="totalRow">
+                                <td colspan="2">总计</td>
+                                <td id="totalBeads">0</td>
+                                <td>颗豆子</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    
+                    <!-- 导出按钮 -->
+                    <div class="export-buttons">
+                        <button class="btn btn-export" id="downloadPNGBtn">
+                            <i class="fas fa-download"></i> 下载PNG
+                        </button>
+                        <button class="btn btn-export" id="downloadPDFBtn">
+                            <i class="fas fa-file-pdf"></i> 下载PDF
+                        </button>
+                        <button class="btn btn-export" id="downloadCSVBtn">
+                            <i class="fas fa-file-csv"></i> 材料清单
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>拼豆图片转换器 v1.0 </p>
+            <p class="tips">
+                <i class="fas fa-lightbulb"></i> 提示：使用简单图案或卡通图片效果最佳，真人照片可能需要调整参数
+            </p>
+        </footer>
+    </div>
+
+    <!-- 加载脚本 -->
+    <script src="color-palette.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
